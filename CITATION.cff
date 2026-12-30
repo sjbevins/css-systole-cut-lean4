@@ -1,0 +1,35 @@
+cff-version: 1.2.0
+title: "A Systole-Cut Inequality for CSS Codes with a Graph-Like Sector: Lean 4 Formalization"
+message: "If you use this Lean 4 formalization or accompanying manuscript, please cite the repository and preprint."
+type: software
+authors:
+  - family-names: Bevins
+    given-names: Samuel
+    affiliation: "Department of Physics, William & Mary"
+  - family-names: Bidav
+    given-names: Yunus
+    affiliation: "Independent Researcher"
+repository-code: "https://github.com/sjbevins/css-systole-cut-lean4"
+url: "https://github.com/sjbevins/css-systole-cut-lean4"
+license: Apache-2.0
+version: "1.0.0"
+date-released: "2026-12-30"
+keywords:
+  - quantum error correction
+  - CSS codes
+  - systole-cut inequality
+  - graph-like sector
+  - Lean 4
+  - formal verification
+preferred-citation:
+  type: article
+  title: "A Systole-Cut Inequality for CSS Codes with a Graph-Like Sector"
+  authors:
+    - family-names: Bevins
+      given-names: Samuel
+      affiliation: "Department of Physics, William & Mary"
+    - family-names: Bidav
+      given-names: Yunus
+      affiliation: "Independent Researcher"
+  year: 2026
+  notes: "Preprint bundled at manuscript/main.pdf."

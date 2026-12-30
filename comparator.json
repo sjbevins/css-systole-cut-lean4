@@ -1,0 +1,16 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "CSSSystoleCut.cut_eq_zero_iff_sys_eq_top",
+    "CSSSystoleCut.per_class_systole_cut_sharp",
+    "CSSSystoleCut.per_class_systole_cut",
+    "CSSSystoleCut.css_graph_like_class_bound",
+    "CSSSystoleCut.css_graph_like_distance_bound",
+    "CSSSystoleCut.css_graph_like_min_distance_bound",
+    "CSSSystoleCut.css_graph_like_Z_sector_bound",
+    "CSSSystoleCut.triangle_tightness_witness"
+  ],
+  "definition_names": [],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+}

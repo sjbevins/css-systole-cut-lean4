@@ -1,0 +1,95 @@
+\begin{tikzpicture}[
+  >=Latex,
+  vtx/.style={circle, draw=slate, fill=white, line width=0.85pt, minimum size=6.5pt, inner sep=0pt},
+  ctr/.style={circle, draw=slate, fill=slate, minimum size=7.5pt, inner sep=0pt},
+  lbl/.style={font=\footnotesize},
+  pnl/.style={font=\footnotesize\bfseries, text=slate}
+]
+  % ==================== Panel (a): One region-growing step ====================
+  \draw[rounded corners=8pt, draw=gray!55, fill=slate!3, line width=0.8pt]
+    (0.0, 0.25) rectangle (10.55, 4.45);
+  \node[pnl, anchor=north west] at (0.28, 4.30) {(a) One step of strong induction on $|U|$};
+  \node[lbl, anchor=north east, text=gray!55!black] at (10.30, 4.28) {remaining vertices $U$};
+
+  % Ball B = B_U(v, r)
+  \fill[tealc!11, draw=tealc, line width=1.0pt] (3.20, 2.15) ellipse (2.90 and 1.62);
+  \node[lbl, text=tealc!85!black, font=\footnotesize\bfseries] at (2.85, 3.46) {$B = B_U(v,r)$};
+
+  % Remainder U \ B
+  \draw[rounded corners=7pt, fill=slate!7, draw=slate!65, line width=0.9pt, dashed]
+    (7.30, 0.72) rectangle (10.15, 3.58);
+  \node[lbl, text=slate!90!black, font=\footnotesize\bfseries] at (8.72, 3.24) {$U \setminus B$};
+
+  % Vertices inside B (generous spacing >= 1.3 cm)
+  \node[ctr, label={[lbl, left=4pt]$v$}]       (v)  at (1.28, 2.15) {};
+  \node[vtx]                                    (w)  at (1.50, 3.05) {};
+  \node[vtx]                                    (m1) at (2.80, 2.72) {};
+  \node[vtx]                                    (m2) at (2.80, 1.48) {};
+  \node[vtx, label={[lbl, above=4pt]$a$}]       (a)  at (4.55, 2.82) {};
+  \node[vtx, label={[lbl, below=4pt]$b$}]       (b)  at (4.55, 1.48) {};
+  \node[vtx, label={[lbl, left=3pt]$c$}]        (c)  at (5.45, 2.15) {};
+
+  % Vertices inside U \ B
+  \node[vtx] (x1) at (7.95, 2.82) {};
+  \node[vtx] (x2) at (7.95, 2.15) {};
+  \node[vtx] (x3) at (7.95, 1.48) {};
+  \node[vtx] (x4) at (9.45, 2.15) {};
+
+  % Interior background edges
+  \draw[slate!55, line width=0.8pt] (w) -- (v);
+  \draw[slate!55, line width=0.8pt] (w) -- (m1);
+  \draw[slate!55, line width=0.8pt] (a) -- (c);
+  \draw[slate!55, line width=0.8pt] (b) -- (c);
+
+  % Chosen shortest walks p_a and p_b (length <= r)
+  \draw[tealc, line width=1.45pt, ->, shorten >=1.5pt] (v)  -- (m1);
+  \draw[tealc, line width=1.45pt, ->, shorten >=1.5pt] (m1) -- node[lbl, below=3pt, text=tealc!90!black]{$p_a$} (a);
+  \draw[tealc, line width=1.45pt, ->, shorten >=1.5pt] (v)  -- (m2);
+  \draw[tealc, line width=1.45pt, ->, shorten >=1.5pt] (m2) -- node[lbl, below=3pt, text=tealc!90!black]{$p_b$} (b);
+
+  % Interior chord column q = {a, b} in I(U, B)
+  \draw[slate, line width=1.45pt] (a) -- node[lbl, left=3pt, fill=tealc!11, inner sep=1pt]{$q$} (b);
+
+  % Parallel, non-converging boundary edges b(U, B)
+  \draw[amber, line width=1.2pt, densely dashed] (a) -- (x1);
+  \draw[amber, line width=1.2pt, densely dashed] (c) -- (x2);
+  \draw[amber, line width=1.2pt, densely dashed] (b) -- (x3);
+
+  % Label for boundary strip
+  \node[lbl, text=amber!90!black, font=\footnotesize] at (6.72, 1.00) {$b(U,B)$};
+
+  % Internal edges inside U \ B
+  \draw[slate!70, line width=0.85pt] (x1) -- (x2);
+  \draw[slate!70, line width=0.85pt] (x1) -- (x4);
+  \draw[slate!70, line width=0.85pt] (x2) -- (x4);
+  \draw[slate!70, line width=0.85pt] (x3) -- (x4);
+
+  % ==================== Panel (b): Cancellation on q ====================
+  \draw[rounded corners=8pt, draw=gray!55, fill=white, line width=0.8pt]
+    (10.95, 0.25) rectangle (16.50, 4.45);
+  \node[pnl, anchor=north west] at (11.20, 4.30) {(b) Closed chain for $q \in I(U,B)$};
+
+  \node[ctr, label={[lbl, left=3pt]$v$}]   (cv)  at (11.95, 2.75) {};
+  \node[vtx]                                (cm1) at (13.15, 3.38) {};
+  \node[vtx]                                (cm2) at (13.15, 2.12) {};
+  \node[vtx, label={[lbl, right=3pt]$a$}]  (ca)  at (14.60, 3.38) {};
+  \node[vtx, label={[lbl, right=3pt]$b$}]  (cb)  at (14.60, 2.12) {};
+
+  \draw[tealc, line width=1.4pt, ->, shorten >=1.5pt] (cv)  -- (cm1);
+  \draw[tealc, line width=1.4pt, ->, shorten >=1.5pt] (cm1) -- node[lbl, above=2pt, text=tealc!90!black]{$p_a$} (ca);
+  \draw[tealc, line width=1.4pt, ->, shorten >=1.5pt] (cv)  -- (cm2);
+  \draw[tealc, line width=1.4pt, ->, shorten >=1.5pt] (cm2) -- node[lbl, below=2pt, text=tealc!90!black]{$p_b$} (cb);
+  \draw[slate, line width=1.45pt] (ca) -- node[lbl, right=3pt]{$q$} (cb);
+
+  % Concise algebraic takeaway inside panel (b)
+  \node[lbl, anchor=north west, align=left] at (11.22, 1.72) {%
+    $z = \mathbf{e}_q + \mathbf{w}(p_a) + \mathbf{w}(p_b)$,\\[2pt]
+    $Mz = 0,\quad |z| \le 2r{+}1 < 2R$,\\[2pt]
+    $\Rightarrow (x + M^{\mathsf{T}}u)_q = \langle x, z \rangle = 0$.};
+
+  % ==================== Clean full-width legend bar ====================
+  \node[lbl, anchor=center] at (8.25, -0.18) {%
+    \tikz[baseline=-0.5ex]{\draw[tealc, line width=1.4pt, ->] (0,0)--(0.52,0);}\;shortest walks $p_a,p_b$ ($\mathrm{len}\le r < R$)\qquad
+    \tikz[baseline=-0.5ex]{\draw[slate, line width=1.4pt] (0,0)--(0.45,0);}\;interior edge $q \in I(U,B)$\qquad
+    \tikz[baseline=-0.5ex]{\draw[amber, line width=1.2pt, densely dashed] (0,0)--(0.45,0);}\;cut $b(U,B)$ with $|b|\le \varepsilon(|I|{+}1)$};
+\end{tikzpicture}

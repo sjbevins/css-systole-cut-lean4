@@ -1,0 +1,209 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "A Systole-Cut Inequality for CSS Codes with a Graph-Like Sector"
+  description: >-
+    Unconditional Lean 4 formalization of the per-class systole-cut inequality
+    cut(alpha) * (sys(alpha) - 1) <= 4 m ln(m + 1) (and its sharp exponential
+    form cut(alpha) <= m * min(1, (m + 1)^(1/floor(sys(alpha)/2)) - 1)) for
+    binary parity-check matrices H with column weight at most 2, together with
+    the resulting CSS code bounds d_X (d_Z - 1) <= 4 n_X ln(n_X + 1) <= 4 N ln(N + 1),
+    min(d_X, d_Z) <= 1 + 2 sqrt(N ln(N + 1)), the per-class representative bound,
+    the symmetric Z-sector bound, degeneracy equivalence, and a K_3 witness
+    exceeding ratio 0.48. No assumption is placed on H_Z beyond H_X H_Z^T = 0.
+    The proof uses a parity-row matrix, its induced SimpleGraph via edist,
+    shortest-walk potential telescoping, and well-founded region growing
+    (avoiding spanning trees, forests, and cut duality).
+  authors:
+    - "Samuel Bevins"
+    - "Yunus Bidav"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Samuel Bevins"
+    - "Yunus Bidav"
+
+classification:
+  arxiv:
+    - "quant-ph"
+    - "cs.IT"
+    - "math.CO"
+  msc2020:
+    - "81P70"
+    - "94B05"
+    - "05C38"
+    - "05C85"
+
+sources:
+  - title: "A Systole-Cut Inequality for CSS Codes with a Graph-Like Sector"
+    authors:
+      - "Samuel Bevins"
+      - "Yunus Bidav"
+    type: "original-proof"
+    location: "manuscript/main.pdf"
+    relationship: "other"
+    note: >-
+      Original result presented jointly by this Lean 4 formalization and the
+      bundled preprint. The main proof (Sections II-IV) is formalized 1-to-1
+      in Lean 4; tightness via Evra-Kaufman-Zemor codes, subdivision, and
+      energy-barrier context (Section V) are cited/analytic discussion outside
+      the Lean target list.
+  - title: "Decodable quantum LDPC codes beyond the sqrt(n) distance barrier using high dimensional expanders"
+    authors:
+      - "Shai Evra"
+      - "Tali Kaufman"
+      - "Gilles Zemor"
+    id: "arXiv:2004.07935"
+    type: "paper"
+    location: "https://arxiv.org/abs/2004.07935"
+    relationship: "background"
+    note: >-
+      FOCS 2020; supplies bounded-degree codes with a graph-like sector and
+      d_X d_Z = Theta(N log N), showing the logarithm cannot be removed.
+  - title: "Quantum codes on graphs"
+    authors:
+      - "Matthew B. Hastings"
+    id: "arXiv:2308.10264"
+    type: "paper"
+    location: "https://arxiv.org/abs/2308.10264"
+    relationship: "background"
+    note: >-
+      Subdivision tightness construction for min(d_X, d_Z) = Theta(sqrt(N log N))
+      and conjecture on d_X d_Z = O(N polylog N) for 2-complex toric codes.
+  - title: "Systolic almost-rigidity modulo 2"
+    authors:
+      - "Hannah Alpert"
+      - "Alexey Balitskiy"
+      - "Larry Guth"
+    id: "arXiv:2206.01968"
+    type: "paper"
+    location: "https://arxiv.org/abs/2206.01968"
+    relationship: "background"
+    note: >-
+      Context for systolic rigidity and 1-dimensional cut/systole measures.
+  - title: "Multicommodity max-flow min-cut theorems and their use in designing approximation algorithms"
+    authors:
+      - "Tom Leighton"
+      - "Satish Rao"
+    type: "paper"
+    location: "https://doi.org/10.1145/331524.331526"
+    relationship: "background"
+    note: >-
+      Origin of the low-diameter region-growing technique.
+  - title: "Approximate max-flow min-(multi)cut theorems and their applications"
+    authors:
+      - "Naveen Garg"
+      - "Vijay V. Vazirani"
+      - "Mihalis Yannakakis"
+    type: "paper"
+    location: "https://doi.org/10.1137/S0097539793243016"
+    relationship: "background"
+    note: >-
+      Region-growing rounding framework for multicut inequalities.
+
+related_formalizations: []
+
+status:
+  scope: >-
+    Unconditionally formalizes the complete systole-cut theorem suite in
+    Lean v4.36.0 and Mathlib4 (commit fc4f59e5): degeneracy equivalence,
+    sharp exponential per-class inequality, logarithmic per-class inequality,
+    per-class CSS representative bound, d_X (d_Z - 1) <= 4 n_X ln(n_X + 1) <=
+    4 N ln(N + 1), min(d_X, d_Z) <= 1 + 2 sqrt(N ln(N + 1)), symmetric
+    Z-sector bound, and a concrete K_3 tightness witness exceeding ratio 0.48.
+    External tightness families (EKZ Ramanujan complexes) and energy-barrier
+    remarks sit outside the Lean 4 target theorems.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "Gemini 4 Neon"
+      framework: "Antigravity multi-agent swarm"
+      tool_setup: >-
+        Lean v4.36.0, Mathlib4, lake comparator, leanchecker, con-ron, and nanoda.
+      prompting_notes: >-
+        The agent swarm assisted in simplifying the proof route from
+        cut-duality plus spanning trees to direct parity-row SimpleGraph
+        potential telescoping with well-founded region growing, and in
+        formalizing the theorems in Lean 4.
+  notes: >-
+    Human maintainers reviewed Challenge.lean, CSSSystoleCut/Spec.lean, and the
+    1-to-1 prose-to-Lean alignment logged in docs/formalization.md and the
+    manuscript appendix. AI assistance is credited exclusively here and in
+    README.md.
+
+fidelity:
+  divergences: >-
+    The formalized proof uses a direct well-founded region-growing induction
+    with shortest-walk potential telescoping on the parity-row SimpleGraph
+    (avoiding cut-duality and spanning-tree decompositions). manuscript/main.tex
+    follows this proof route 1-to-1. Minor bookkeeping bridges
+    (parity row as Fin.last r, edist balls, walk-edge choice, finite-set min',
+    and ZMod 2 arithmetic) are catalogued in docs/formalization.md and the
+    manuscript appendix.
+
+review:
+  status: "author-verified"
+  reviewers:
+    - "Samuel Bevins"
+    - "Yunus Bidav"
+  notes: >-
+    Local verification covers scripts/check_lean_sources.py, Lean build with
+    0 errors and 0 forbidden declarations, strict axiom footprint
+    [propext, Classical.choice, Quot.sound], and full pdflatex/bibtex build.
+    CI additionally runs leanchecker --fresh, lake comparator (con-ron + nanoda),
+    and standalone Rust nanoda.
+
+alignment:
+  namespace: "CSSSystoleCut"
+  statements:
+    - source: "Lemma 1(b) (Sec. II)"
+      lean: "CSSSystoleCut.cut_eq_zero_iff_sys_eq_top"
+      module: "CSSSystoleCut.Main"
+      status: "proved"
+      note: "Degeneracy equivalence cut(H, x) = 0 iff sys(H, x) = top."
+    - source: "Theorem 1(i) (Sec. IV)"
+      lean: "CSSSystoleCut.per_class_systole_cut_sharp"
+      module: "CSSSystoleCut.Main"
+      status: "proved"
+      note: "Sharp exponential per-class bound via region growing and potential telescoping."
+    - source: "Theorem 1(ii) (Sec. IV)"
+      lean: "CSSSystoleCut.per_class_systole_cut"
+      module: "CSSSystoleCut.Main"
+      status: "proved"
+      note: "Logarithmic per-class bound cut(H, x) * (sigma - 1) <= 4 m ln(m + 1)."
+    - source: "Theorem 2(i) (Sec. IV)"
+      lean: "CSSSystoleCut.css_graph_like_class_bound"
+      module: "CSSSystoleCut.Main"
+      status: "proved"
+      note: "Per-class X-logical representative weight bound."
+    - source: "Theorem 2(ii) (Sec. IV)"
+      lean: "CSSSystoleCut.css_graph_like_distance_bound"
+      module: "CSSSystoleCut.Main"
+      status: "proved"
+      note: "d_X (d_Z - 1) <= 4 n_X ln(n_X + 1) <= 4 N ln(N + 1)."
+    - source: "Theorem 2(iii) (Sec. IV)"
+      lean: "CSSSystoleCut.css_graph_like_min_distance_bound"
+      module: "CSSSystoleCut.Main"
+      status: "proved"
+      note: "min(d_X, d_Z) <= 1 + 2 sqrt(N ln(N + 1))."
+    - source: "Theorem 2(iv) (Sec. IV)"
+      lean: "CSSSystoleCut.css_graph_like_Z_sector_bound"
+      module: "CSSSystoleCut.Main"
+      status: "proved"
+      note: "Symmetric bound when H_Z is graph-like."
+    - source: "Proposition 2 (Sec. V)"
+      lean: "CSSSystoleCut.triangle_tightness_witness"
+      module: "CSSSystoleCut.Main"
+      status: "proved"
+      note: "Explicit K_3 witness with m = 3, cut = 1, sys = 3, ratio > 0.48."
+
+acknowledgements: >-
+  We thank the Mathlib4 community and the Lean FRO (including Comparator
+  tooling) for open-source verification infrastructure, and acknowledge the
+  Gemini 4 Neon agent swarm for proof simplification and Lean 4 formalization
+  assistance.

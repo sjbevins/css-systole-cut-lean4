@@ -1,0 +1,62 @@
+\begin{tikzpicture}[
+  >=Latex,
+  vtx/.style={circle, draw=slate, fill=white, line width=0.9pt, minimum size=18pt, inner sep=0pt, font=\small\bfseries},
+  infv/.style={circle, draw=amber, fill=amber!12, line width=1.0pt, minimum size=18pt, inner sep=0pt, font=\small\bfseries},
+  elbl/.style={font=\footnotesize, inner sep=1.5pt, fill=white},
+  pnl/.style={font=\footnotesize\bfseries, text=slate}
+]
+  % Panel (a): parity-row graph
+  \node[pnl, anchor=west] at (0.0, 3.25) {(a) Parity-row graph of $H_X$};
+
+  \node[vtx]  (a)   at (0.60, 2.55) {$a$};
+  \node[vtx]  (b)   at (2.90, 2.55) {$b$};
+  \node[vtx]  (c)   at (2.90, 0.55) {$c$};
+  \node[vtx]  (d)   at (0.60, 0.55) {$d$};
+  \node[infv] (inf) at (5.15, 1.55) {$\infty$};
+
+  % Weight-2 columns (internal edges)
+  \draw[slate, line width=1.05pt] (a) -- node[elbl, above=1pt] {$1$} (b);
+  \draw[slate, line width=1.05pt] (b) -- node[elbl, right=1pt] {$2$} (c);
+  \draw[slate, line width=1.05pt] (c) -- node[elbl, below=1pt] {$3$} (d);
+  \draw[slate, line width=1.05pt] (d) -- node[elbl, left=1pt]  {$4$} (a);
+  \draw[tealc, line width=1.05pt] (a) -- node[elbl, pos=0.35]  {$5$} (c);
+
+  % Weight-1 columns (edges to parity row infinity)
+  \draw[amber, line width=1.05pt, densely dashed] (b) -- node[elbl, above right=-1pt] {$6$} (inf);
+  \draw[amber, line width=1.05pt, densely dashed] (c) -- node[elbl, below right=-1pt] {$7$} (inf);
+
+  % Weight-0 column (zero column in parityMat; loop at infinity)
+  \draw[gray!70, line width=1.05pt, densely dotted]
+    (inf) to[out=42, in=-42, looseness=6.8] node[elbl, right=1pt] {$8$} (inf);
+
+  % Mapping arrow between panels
+  \draw[slate!75, line width=0.9pt, ->] (6.65, 1.55) -- (8.30, 1.55)
+    node[midway, above=3pt, font=\footnotesize, text=slate] {append}
+    node[midway, below=3pt, font=\footnotesize, text=slate] {$\mathbf{1}^{\mathsf{T}} H_X$};
+
+  % Panel (b): parity-row matrix
+  \node[pnl, anchor=west] at (8.70, 3.25) {(b) Augmented even-column matrix $\widehat{H}_X$};
+
+  % Soft highlight behind parity row (infinity) and zero column (8)
+  \fill[amber!10, rounded corners=2pt] (9.16, 0.24) rectangle (14.72, 0.66);
+  \fill[gray!11, rounded corners=2pt] (14.22, 0.24) rectangle (14.72, 2.86);
+
+  \node[anchor=center, font=\small] at (11.78, 1.55) {%
+    $\widehat{H}_X =
+    \setlength{\arraycolsep}{4.6pt}
+    \renewcommand{\arraystretch}{1.24}
+    \begin{array}{c|cccccccc}
+      & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 \\\hline
+      a & 1 & 0 & 0 & 1 & 1 & 0 & 0 & 0 \\
+      b & 1 & 1 & 0 & 0 & 0 & 1 & 0 & 0 \\
+      c & 0 & 1 & 1 & 0 & 1 & 0 & 1 & 0 \\
+      d & 0 & 0 & 1 & 1 & 0 & 0 & 0 & 0 \\\hline
+      \infty & 0 & 0 & 0 & 0 & 0 & 1 & 1 & 0
+    \end{array}$};
+
+  % Clean bottom legend strip
+  \node[font=\footnotesize, anchor=center] at (7.45, -0.18) {%
+    \tikz[baseline=-0.5ex]{\draw[slate, line width=1.1pt] (0,0)--(0.45,0);}\;weight-$2$ columns ($1$--$5$)\qquad
+    \tikz[baseline=-0.5ex]{\draw[amber, line width=1.1pt, densely dashed] (0,0)--(0.45,0);}\;weight-$1$ columns to $\infty$ ($6,7$)\qquad
+    \tikz[baseline=-0.5ex]{\draw[gray!70, line width=1.1pt, densely dotted] (0,0)--(0.45,0);}\;weight-$0$ / zero column ($8$)};
+\end{tikzpicture}

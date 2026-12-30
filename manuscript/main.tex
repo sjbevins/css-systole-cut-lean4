@@ -1,0 +1,502 @@
+\documentclass[aps,prx,10pt,twocolumn,superscriptaddress,longbibliography,floatfix]{revtex4-2}
+
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{bm}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+\def\UrlBreaks{\do\/\do-}
+
+\definecolor{slate}{HTML}{1F4E79}
+\definecolor{tealc}{HTML}{2A7B88}
+\definecolor{amber}{HTML}{C05621}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\wt}[1]{\lvert #1 \rvert}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\rowsp}{\operatorname{rowsp}}
+\newcommand{\kerop}{\ker}
+\newcommand{\edist}{\operatorname{edist}}
+\newcommand{\cut}{\operatorname{cut}}
+\newcommand{\sys}{\operatorname{sys}}
+\newcommand{\colsupp}{S}
+\newcommand{\activeq}{n_X}
+
+\begin{document}
+
+\title{A Systole--Cut Inequality for CSS Codes with a Graph-Like Sector}
+
+\author{Samuel Bevins}
+\affiliation{Department of Physics, William \& Mary, Williamsburg, Virginia 23185, USA}
+
+\author{Yunus Bidav}
+\affiliation{Independent Researcher}
+
+\date{December 30, 2026}
+
+\begin{abstract}
+Consider a binary CSS code $\mathrm{CSS}(H_X,H_Z)$ on $N$ physical qubits in which every qubit participates in at most two $X$-checks, while no sparsity or weight restriction is imposed on $H_Z$. We prove that whenever the code encodes at least one logical qubit, $d_X(d_Z - 1) \le 4 n_X \ln(n_X + 1) \le 4 N \ln(N + 1)$, where $n_X \le N$ is the number of qubits meeting at least one $X$-check, and consequently $\min(d_X,d_Z) \le 1 + 2\sqrt{N\ln(N+1)}$. Both inequalities descend from a per-class systole--cut inequality for any graph-like binary parity-check matrix $H$ with $m$ nonzero columns: if every $x$-odd kernel vector has weight at least $\sigma \ge 2$, then $\tau_H(x) \le m \min\{1, (m+1)^{1/\lfloor \sigma/2\rfloor} - 1\}$, which implies $\tau_H(x)(\sigma_H(x)-1) \le 4m\ln(m+1)$. The proof combines parity-row augmentation to an even-column matrix, its induced simple graph with extended-distance balls, shortest-walk potential telescoping inside well-founded region growing, and elementary convexity bounds. Every definition and theorem is formalized unconditionally in Lean~4 without spanning trees, forest decompositions, or cut duality, maintaining a strict one-to-one correspondence between this manuscript and the verified codebase.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+
+A binary Calderbank--Shor--Steane (CSS) code~\cite{CalderbankShor1996,Steane1996} is specified by two parity-check matrices $H_X \in \F_2^{m_X \times N}$ and $H_Z \in \F_2^{m_Z \times N}$ satisfying $H_X H_Z^{\mathsf{T}} = 0$. When every column of $H_X$ has Hamming weight at most two, the $X$-sector is \emph{graph-like}: qubits behave like edges joining pairs of $X$-check vertices (with weight-one columns meeting an auxiliary boundary vertex, as in minimum-weight perfect-matching decoding~\cite{DennisKitaevLandahlPreskill2002}, and weight-zero columns acting as isolated loops). Graph-like sectors arise naturally in surface and toric codes~\cite{Kitaev2003,DennisKitaevLandahlPreskill2002}, $2$-complex codes~\cite{FreedmanMeyerLuo2002,hastings2023}, and cycle-code constructions. Because each column has weight at most two, building any cycle or boundary path in $\ker H_X$ edge by edge leaves at most two violated $X$-checks at any step, so the $Z$-sector energy barrier (in the sense of Ref.~\cite{bravyi2009}) is at most~$2$. Yet the $Z$-checks $H_Z$ can be arbitrarily dense and nonlocal. How strongly does graph-likeness of $H_X$ alone constrain the code distances $(d_X,d_Z)$?
+
+Here we complement geometric and connectivity no-go bounds~\cite{BravyiPoulinTerhal2010,BaspinKrishna2022} by proving that one graph-like sector already forces a nearly linear upper bound on the distance product $d_X(d_Z-1)$ and a nearly square-root upper bound on $\min(d_X,d_Z)$, with zero assumptions on $H_Z$ beyond $H_X H_Z^{\mathsf{T}} = 0$. Specifically, for every binary CSS code on $N$ qubits with a graph-like $X$-sector and at least one nontrivial logical qubit,
+\begin{align}
+  d_X(d_Z - 1) &\le 4 n_X \ln(n_X + 1) \le 4 N \ln(N + 1), \label{eq:intro-prod} \\
+  \min(d_X, d_Z) &\le 1 + 2\sqrt{N \ln(N + 1)}, \label{eq:intro-min}
+\end{align}
+where $n_X \le N$ counts qubits contained in at least one $X$-check. By exchanging $X$ and $Z$, a graph-like $Z$-sector yields $d_Z(d_X-1) \le 4N\ln(N+1)$. In the context of $2$-complex toric codes, Eq.~\eqref{eq:intro-prod} settles the $O(N\,\mathrm{polylog}\,N)$ bound recorded as conjectural by Hastings~\cite[Sec.~III.2]{hastings2023}---with a single logarithm and without assuming low-density $Z$-checks. Note that when $H_Z$ \emph{is} LDPC, Hastings~\cite[Sec.~III.3]{hastings2023} proved $\min(d_X,d_Z) = O(\sqrt{N})$ with no logarithmic factor. Without the LDPC assumption on $H_Z$, as discussed in Sec.~\ref{sec:context}, the bounded-degree high-dimensional expander codes of Evra, Kaufman, and Z\'emor~\cite{evra2020} show that the logarithm in Eq.~\eqref{eq:intro-prod} cannot be removed, and edge subdivision~\cite[Sec.~III.1]{hastings2023} shows that Eq.~\eqref{eq:intro-min} is tight up to a constant factor---revealing a sharp $\Theta(\sqrt{\log N})$ separation between LDPC and arbitrary $Z$-checks.
+
+\paragraph*{Proof intuition and simplification.}
+The underlying mechanism is low-diameter graph decomposition and region growing in the style of Leighton--Rao~\cite{leighton1999}, Linial--Saks~\cite{LinialSaks1993}, Seymour~\cite{Seymour1995}, and Garg--Vazirani--Yannakakis~\cite{garg1996}. Given a binary vector $x \in \F_2^N$ whose $x$-odd cycles all have length at least $\sigma \ge 2$, set $R = \lfloor \sigma/2 \rfloor \ge 1$. Carve the vertex set of the graph sequentially into balls $B$ of radius $r < R$. Because $2r + 1 \le 2R - 1 < \sigma$, every edge $q$ with both ends inside $B$ closes a short cycle with two chosen walks from the ball's center $v$ to the endpoints of $q$. That closed chain has weight strictly less than $\sigma$, so it must be $x$-even; defining a potential $u(a)$ as the mod-$2$ parity of $x$ along the chosen walk from $v$ to $a$ therefore cancels $(x + H^{\mathsf{T}}u)_q$ identically on every edge inside $B$. Only edges crossing between a ball and the remaining vertices can survive. Choosing the first radius $r < R$ whose boundary count $b(r)$ is at most $\varepsilon (I(r)+1)$, where $\varepsilon = (m+1)^{1/R}-1$, charges every surviving edge to the interior plus boundary edges consumed at that step, yielding at most $\varepsilon m$ surviving edges in total.
+
+Rather than routing this argument through a separate multigraph type, linear-algebraic cut duality, even-subgraph cycle decompositions, and spanning trees, we follow the strict proof-alignment standard highlighted in Ref.~\cite{bastounis2026} and keep both this exposition and the Lean~4 formalization as direct as possible:
+\begin{enumerate}
+  \item Appending a single parity row $\mathbf{1}^{\mathsf{T}}H$ produces an even-column matrix $\widehat{H}$ (every column has weight $0$ or $2$) without changing $\ker$, $\rowsp$, $\tau_H$, $\sigma_H$, or $n_X$---no multigraph structure is needed.
+  \item On the induced simple graph $G_U$ over any remaining vertex set $U$, extended-distance balls and a $3$-line walk-telescoping lemma replace spanning trees, forests, and cycle decompositions.
+  \item Strong induction on $|U|$ computes the potential $u$ and the bad-edge set $E_{\mathrm{bad}}$ simultaneously, eliminating partition lists, double-counting across ball indices, and cut duality.
+\end{enumerate}
+Every definition, intermediate lemma, proposition, and theorem in Secs.~\ref{sec:prelim}--\ref{sec:context} maps one-to-one to the unconditional Lean~4 package \texttt{CSSSystoleCut} (Lean~\texttt{v4.36.0}, Mathlib4 \texttt{fc4f59e5}, axioms strictly within \texttt{[propext, Classical.choice, Quot.sound]}); the code is available at \url{https://github.com/sjbevins/css-systole-cut-lean4}. Table~\ref{tab:notation} summarizes our notation (Lean~4 declaration names appear in Appendix~\ref{app:formalization}, Table~\ref{tab:correspondence}).
+
+\begin{table}[t]
+\caption{Summary of mathematical notation used throughout Secs.~\ref{sec:prelim}--\ref{sec:context}.}
+\label{tab:notation}
+\begin{ruledtabular}
+\begin{tabular}{@{}ll@{}}
+Symbol & Meaning \\
+\hline
+$|v|$ & Hamming weight of $v \in \F_2^N$ \\
+$S_q$ & Column support $\{i : H_{i,q} \neq 0\}$ \\
+$|S_q| \le 2$ & Graph-like parity-check matrix \\
+$n_X$ (or $m$) & Active qubits $|\{q : S_q \neq \emptyset\}|$ \\
+$\tau_H(x)$ & Coset cut $\min_u |x + H^{\mathsf{T}}u|$ \\
+$Z_H(x)$ & Odd cycles $\{z \in \ker H : \langle x, z \rangle = 1\}$ \\
+$\sigma_H(x)$ & Systole $\min_{z \in Z_H(x)} |z|$ ($\infty$ if empty) \\
+$\mathrm{CSS}(H_X,H_Z)$ & Binary CSS code ($H_X H_Z^{\mathsf{T}} = 0$) \\
+$\mathcal{L}_X,\,\mathcal{L}_Z$ & Nontrivial $X$- and $Z$-logical reps. \\
+$d_X,\,d_Z$ & Minimum weights in $\mathcal{L}_X,\,\mathcal{L}_Z$ \\
+$\widehat{H}$ & Parity-row matrix $[H;\,\mathbf{1}^{\mathsf{T}}H]$ \\
+$G_U$ & Induced simple graph on $U \subseteq V$ \\
+$B_U(v,r)$ & Closed ball $\{w \in U : \edist_{G_U}(v,w) \le r\}$ \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\section{Binary Linear Algebra and CSS Preliminaries}
+\label{sec:prelim}
+
+Before introducing graphs, we express the code distances and per-class cut and systole purely as binary linear-algebraic minima. Intuitively, a vector $x$ is trivial (in $\rowsp H$) precisely when no vector in $\ker H$ has odd overlap with it; for a CSS code, this ties every nontrivial $X$-logical directly to a nonempty family of $Z$-logicals.
+
+Throughout, $\F_2$ denotes the field with two elements, and for $x, z \in \F_2^N$ we write $\langle x, z \rangle = \sum_{q=1}^N x_q z_q \in \F_2$ for the standard bilinear pairing and $|v| = |\{q : v_q \neq 0\}|$ for the Hamming weight. For a matrix $H \in \F_2^{r \times N}$ we write $\rowsp(H) = \{H^{\mathsf{T}}u : u \in \F_2^r\}$ and $\ker H = \{z \in \F_2^N : Hz = 0\}$.
+
+\begin{definition}[Graph-like matrix, cut, and systole]
+\label{def:cut-sys}
+For $H \in \F_2^{r \times N}$ and qubit $q \in [N]$, let $S_q = \{i \in [r] : H_{i,q} \neq 0\}$. The matrix $H$ is \emph{graph-like} if $|S_q| \le 2$ for every $q \in [N]$, and its number of \emph{active qubits} is $m = n_X(H) = |\{q \in [N] : S_q \neq \emptyset\}|$. For any $x \in \F_2^N$, define
+\begin{align}
+  \tau_H(x) &= \min_{u \in \F_2^r} |x + H^{\mathsf{T}} u|, \\
+  Z_H(x) &= \{z \in \ker H : \langle x, z \rangle = 1\}, \\
+  \sigma_H(x) &= \begin{cases}
+    \min\{|z| : z \in Z_H(x)\} & \text{if } Z_H(x) \neq \emptyset, \\
+    \infty & \text{if } Z_H(x) = \emptyset.
+  \end{cases}
+\end{align}
+\end{definition}
+
+\begin{definition}[Binary CSS code]
+\label{def:css}
+A binary CSS code $C = \mathrm{CSS}(H_X, H_Z)$ on $N$ qubits consists of matrices $H_X \in \F_2^{m_X \times N}$ and $H_Z \in \F_2^{m_Z \times N}$ with $H_X H_Z^{\mathsf{T}} = 0$. Its sets of nontrivial $X$- and $Z$-logical representatives are $\mathcal{L}_X = \ker H_Z \setminus \rowsp(H_X)$ and $\mathcal{L}_Z = \ker H_X \setminus \rowsp(H_Z)$. We say $C$ has a logical qubit ($K \ge 1$) if $\mathcal{L}_X \neq \emptyset$. Its distances are $d_X = \min_{x \in \mathcal{L}_X} |x|$ and $d_Z = \min_{z \in \mathcal{L}_Z} |z|$ (set to $0$ when the respective set is empty).
+\end{definition}
+
+\begin{lemma}[Orthogonality, degeneracy, and CSS inclusions]
+\label{lem:linalg}
+Let $H \in \F_2^{r \times N}$ and $x \in \F_2^N$.
+\begin{enumerate}
+  \item[(a)] $\rowsp(H) = (\ker H)^{\perp} = \{y \in \F_2^N : \langle y, z \rangle = 0\ \forall z \in \ker H\}$.
+  \item[(b)] $\tau_H(x) = 0 \iff Z_H(x) = \emptyset \iff \sigma_H(x) = \infty$. Moreover, if $\sigma_H(x) = \sigma \in \N$, then $\sigma \ge 1$.
+  \item[(c)] $\tau_H(x + H^{\mathsf{T}}v) = \tau_H(x)$ for every $v \in \F_2^r$.
+  \item[(d)] For a CSS code $C = \mathrm{CSS}(H_X, H_Z)$ and any $x \in \mathcal{L}_X$, the set $Z_{H_X}(x)$ is nonempty and contained in $\mathcal{L}_Z$, $d_Z \le |z|$ for every $z \in Z_{H_X}(x)$, and $d_X \le \tau_{H_X}(x)$. In particular, $\mathcal{L}_X \neq \emptyset$ implies $\mathcal{L}_Z \neq \emptyset$ and $d_Z \ge 1$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) If $y = H^{\mathsf{T}}u$ and $Hz = 0$, then $\langle y, z \rangle = \langle u, Hz \rangle = 0$ (by swapping the order of summation), showing that the image $S$ of $\rowsp(H)$ under the injective map $y \mapsto \langle y, \cdot \rangle$ lies inside the dual annihilator $T = (\ker H)^{\circ} \subseteq (\F_2^N)^*$. Over any field $K$, $\operatorname{rank}(H^{\mathsf{T}}) = \operatorname{rank}(H)$, so $\dim S = \dim \operatorname{im}(H^{\mathsf{T}}) = \dim \operatorname{im}(H)$. By the dual-annihilator dimension formula and rank--nullity, $\dim T = N - \dim \ker H = \dim \operatorname{im}(H) = \dim S$. Hence $S = T$, and applying this to $K = \F_2$ gives $\rowsp(H) = (\ker H)^\perp$.
+
+(b) We have $\tau_H(x) = 0$ iff $x = H^{\mathsf{T}}u$ for some $u$ (since $a+b=0 \iff a=b$ in $\F_2$), which by (a) holds iff $\langle x, z \rangle = 0$ for all $z \in \ker H$. Because elements of $\F_2$ are $0$ or $1$, this is equivalent to $Z_H(x) = \emptyset$, i.e., $\sigma_H(x) = \infty$. When $Z_H(x) \neq \emptyset$, the zero vector is excluded since $\langle x, 0 \rangle = 0 \neq 1$, so every $z \in Z_H(x)$ has $|z| \ge 1$.
+
+(c) Shifting $u$ by $v$ (noting $v + v = 0$ over $\F_2$) establishes $\tau_H(x + H^{\mathsf{T}}v) \le \tau_H(x)$ and the reverse inequality symmetrically.
+
+(d) Let $x \in \mathcal{L}_X$. If $Z_{H_X}(x) = \emptyset$, then $\tau_{H_X}(x) = 0$ by (b), forcing $x \in \rowsp(H_X)$, contradiction. For any $z \in Z_{H_X}(x)$, we have $H_X z = 0$; if $z = H_Z^{\mathsf{T}}v$, then $1 = \langle x, z \rangle = \langle H_Z x, v \rangle = 0$, impossible. Thus $z \in \mathcal{L}_Z$ and $d_Z \le |z|$ by minimality of $d_Z$. Finally, pick $u$ achieving $\tau_{H_X}(x) = |x + H_X^{\mathsf{T}}u|$. From $H_Z H_X^{\mathsf{T}} = (H_X H_Z^{\mathsf{T}})^{\mathsf{T}} = 0$ we get $H_Z(x + H_X^{\mathsf{T}}u) = 0$, and $x + H_X^{\mathsf{T}}u = H_X^{\mathsf{T}}v$ would imply $x = H_X^{\mathsf{T}}(u+v) \in \rowsp(H_X)$. Hence $x + H_X^{\mathsf{T}}u \in \mathcal{L}_X$ and $d_X \le \tau_{H_X}(x)$. Since $0 \in \rowsp(H_Z)$, no element of $\mathcal{L}_Z$ has weight $0$, so $\mathcal{L}_Z \neq \emptyset$ forces $d_Z \ge 1$.
+\end{proof}
+
+\begin{remark}[Signed-graph dictionary]
+\label{rem:signed}
+When $M \in \F_2^{V \times N}$ is an even-column matrix defining a multigraph $G$ (Sec.~\ref{sec:parity}), the pair $(G, x)$ for $x \in \F_2^N$ is a \emph{signed graph} in the sense of Harary~\cite{Harary1953} and Zaslavsky~\cite{Zaslavsky1982}: $Z_M(x)$ consists of its unbalanced (negative) Eulerian subgraphs (whose minimal elements are unbalanced cycles), $\sigma_M(x)$ is its unbalanced girth (the odd girth when $x = \mathbf{1}$), and $\tau_M(x) = \min_u |x + M^{\mathsf{T}}u|$ is its frustration index (also called the line index of balance, minimum switching weight, Min UnCut, or edge bipartization number when $x = \mathbf{1}$). In this language, Lemma~\ref{lem:linalg}(b) ($\tau_M(x) = 0 \iff Z_M(x) = \emptyset$) is Harary's balance theorem~\cite{Harary1953} (cf.\ Zaslavsky's switching lemma~\cite{Zaslavsky1982}), and the interior potential construction in Proposition~\ref{prop:rg} applies the same walk-sign balance characterization to each ball $G[B]$.
+\end{remark}
+
+\section{Parity-Row Matrix and Shortest-Walk Telescoping}
+\label{sec:parity}
+
+Following the standard boundary-vertex trick in minimum-weight perfect-matching decoding~\cite{DennisKitaevLandahlPreskill2002} and signed graphs~\cite{Zaslavsky1982}, we absorb the auxiliary vertex $\infty$ directly as one extra matrix row rather than introducing a separate multigraph type.
+
+\begin{definition}[Parity-row matrix and even-column matrices]
+\label{def:parity}
+For $H \in \F_2^{r \times N}$, define $\widehat{H} \in \F_2^{(r+1) \times N}$ by copying the rows of $H$ into the first $r$ rows and appending the mod-$2$ row sum $\widehat{H}_{\infty, q} = \sum_{j=1}^r H_{j,q}$ as the final row $\infty$. A matrix $M \in \F_2^{V \times N}$ is \emph{even-column} if every column $q \in [N]$ is either identically zero or supported on exactly two distinct rows $\{a, b\}$ with $a \neq b$.
+\end{definition}
+
+\begin{figure*}[t]
+  \centering
+  \input{fig_parity_graph.tex}
+  \caption{Parity-row augmentation $\widehat{H}_X$ of a graph-like sector with $r=4$ checks and $N=8$ qubits ($n_X=7$). (a)~Qubits in two checks (1--5) join those check vertices, qubits in one check (6,~7) connect to the auxiliary parity vertex $\infty$, and qubit~8 lies in no check (dotted self-loop at $\infty$, since $\mathbf{e}_\infty + \mathbf{e}_\infty = 0$ over $\F_2$). (b)~Appending $\mathbf{1}^{\mathsf{T}}H_X$ produces an even-column matrix in which columns 1--7 have weight~$2$ and column~8 vanishes identically, preserving $\ker$, $\rowsp$, $\tau$, $\sigma$, and $n_X$ (Lemma~\ref{lem:parity-inv}).}
+  \label{fig:parity_graph}
+\end{figure*}
+
+Figure~\ref{fig:parity_graph} illustrates the construction. Notice that every column of $\widehat{H}$ has weight $0$ or $2$, and the degree-$0$ qubit (column~8) simply becomes an all-zero column.
+
+\begin{lemma}[Parity-row invariance]
+\label{lem:parity-inv}
+Let $H \in \F_2^{r \times N}$ be graph-like. Then:
+\begin{enumerate}
+  \item[(a)] $\widehat{H}$ is an even-column matrix.
+  \item[(b)] $n_X(\widehat{H}) = n_X(H)$.
+  \item[(c)] $\ker \widehat{H} = \ker H$ and $\rowsp(\widehat{H}) = \rowsp(H)$.
+  \item[(d)] $\tau_{\widehat{H}}(x) = \tau_H(x)$, $Z_{\widehat{H}}(x) = Z_H(x)$, and $\sigma_{\widehat{H}}(x) = \sigma_H(x)$ for every $x \in \F_2^N$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) For each column $q$, $|S_q| \in \{0,1,2\}$. If $|S_q|=0$, then $\sum_j H_{j,q} = 0$, so column $q$ of $\widehat{H}$ is zero. If $S_q = \{a\}$, then $\widehat{H}_{\infty,q} = H_{a,q} = 1$, so the support in $\widehat{H}$ is $\{a,\infty\}$. If $S_q = \{a,b\}$ with $a \neq b$, then $\widehat{H}_{\infty,q} = 1 + 1 = 0$, so the support in $\widehat{H}$ is $\{a,b\}$.
+
+(b) A column with some nonzero entry in $H$ keeps that entry in $\widehat{H}$; conversely, if all rows of $H$ vanish in column $q$, then so does their sum $\widehat{H}_{\infty,q}$.
+
+(c) If $\widehat{H}z = 0$, restricting to the first $r$ rows gives $Hz = 0$. Conversely, if $Hz = 0$, swapping the order of summation gives $(\widehat{H}z)_\infty = \sum_q (\sum_j H_{j,q}) z_q = \sum_j (Hz)_j = 0$. For the row space, any $u \in \F_2^r$ extends to $\hat{u} = (u, 0)$ with $\widehat{H}^{\mathsf{T}}\hat{u} = H^{\mathsf{T}}u$; conversely, given $v = (v_1,\dots,v_r,v_\infty) \in \F_2^{r+1}$, put $u_j = v_j + v_\infty$, so that
+\[
+  (H^{\mathsf{T}}u)_q = \sum_{j=1}^r H_{j,q} v_j + \Bigl(\sum_{j=1}^r H_{j,q}\Bigr) v_\infty = (\widehat{H}^{\mathsf{T}}v)_q.
+\]
+
+(d) Immediate from (c) and Definition~\ref{def:cut-sys}.
+\end{proof}
+
+Now fix an even-column matrix $M \in \F_2^{V \times N}$. For any column $q$ with distinct ends $\{a,b\}$, we have $M\mathbf{e}_q = \mathbf{e}_a + \mathbf{e}_b$ and $(M^{\mathsf{T}}u)_q = u_a + u_b$; for any zero column $q$, $M\mathbf{e}_q = 0$ and $(M^{\mathsf{T}}u)_q = 0$.
+
+\begin{definition}[Induced simple graph and extended-distance balls]
+\label{def:induced}
+For $U \subseteq V$, let $G_U$ be the simple graph on vertex set $V$ in which distinct vertices $x, y \in U$ are adjacent if and only if there exists a column $q \in [N]$ with $M_{x,q} \neq 0$ and $M_{y,q} \neq 0$. (Parallel columns collapse to a single edge, and zero columns are ignored.) For $v \in V$ and $r \in \N$, define the closed ball
+\[
+  B_U(v,r) = \{w \in U : \edist_{G_U}(v, w) \le r\},
+\]
+where $\edist_{G_U}(v,w) \in \N \cup \{\infty\}$ is the shortest-walk length (with $\edist_{G_U}(v,w) = \infty$ if $w$ is unreachable from $v$ in $G_U$). In particular, whenever $v \in U$ (as in Proposition~\ref{prop:rg}), we have $v \in B_U(v,r)$ because $\edist_{G_U}(v,v) = 0$.
+\end{definition}
+
+For each pair of adjacent vertices $x,y$ in $G_U$, choose one witnessing column $q(x,y)$ with $M_{x,q(x,y)} \neq 0$ and $M_{y,q(x,y)} \neq 0$. To any walk $p = (v_0, v_1, \dots, v_\ell)$ of length $\ell$ in $G_U$, associate the binary vector
+\[
+  \mathbf{w}(p) = \sum_{t=0}^{\ell-1} \mathbf{e}_{q(v_t, v_{t+1})} \in \F_2^N.
+\]
+
+\begin{lemma}[Walk telescoping and weight bound]
+\label{lem:walk}
+For an even-column matrix $M$ and any walk $p$ from $a$ to $b$ in $G_U$:
+\begin{enumerate}
+  \item[(a)] $M\,\mathbf{w}(p) = \mathbf{e}_a + \mathbf{e}_b$.
+  \item[(b)] $|\mathbf{w}(p)| \le \mathrm{len}(p)$.
+  \item[(c)] Every $a \in B_U(v,r)$ admits a walk $p$ from $v$ to $a$ in $G_U$ of length at most $r$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+We induct on the walk $p$. For the empty walk at $a$, $\mathbf{w}(p) = 0$ and $\mathbf{e}_a + \mathbf{e}_a = 0$ in $\F_2^V$, while $|0| = 0$. For a step $a \to c$ via column $q = q(a,c)$ followed by $p' : c \to b$, the column $q$ has exact support $\{a,c\}$ (since $M$ is even-column and $a \neq c$), so $M\mathbf{e}_q = \mathbf{e}_a + \mathbf{e}_c$. By linearity and the induction hypothesis,
+\[
+  M\mathbf{w}(p) = (\mathbf{e}_a + \mathbf{e}_c) + (\mathbf{e}_c + \mathbf{e}_b) = \mathbf{e}_a + \mathbf{e}_b,
+\]
+as $\mathbf{e}_c + \mathbf{e}_c = 0$. Subadditivity of Hamming weight gives $|\mathbf{w}(p)| \le |\mathbf{e}_q| + |\mathbf{w}(p')| \le 1 + \mathrm{len}(p') = \mathrm{len}(p)$. Part~(c) holds by definition of $\edist_{G_U}(v,a) \le r < \infty$.
+\end{proof}
+
+\section{Region Growing and Main Theorems}
+\label{sec:main}
+
+The heart of the proof is a greedy volume-versus-boundary trade-off: as a ball expands from any vertex, its interior edge count absorbs its boundary edges at each radius step, so the boundary must drop below an $\varepsilon$-fraction of the interior before the radius hits $R$. Once the ball stops, walk telescoping clears every interior edge and leaves only the sparse cut edges behind.
+
+Let $M \in \F_2^{V \times N}$ be even-column and let $U, B \subseteq V$. Define the following sets of active columns (writing $S_q = \{w \in V : M_{w,q} \neq 0\}$):
+\begin{align}
+  A(U) &= \{q \in [N] : S_q \neq \emptyset \text{ and } S_q \subseteq U\}, \\
+  I(U,B) &= \{q \in A(U) : S_q \subseteq B\}, \\
+  b(U,B) &= \{q \in A(U) : S_q \cap B \neq \emptyset, \nonumber \\
+         &\qquad\quad S_q \cap (U \setminus B) \neq \emptyset\}.
+\end{align}
+Note that $|A(V)| = n_X(M)$.
+
+\begin{lemma}[Column partition and ball growth]
+\label{lem:growth}
+For an even-column matrix $M$, any $B \subseteq U \subseteq V$, any $v \in V$, and any $r \in \N$ (writing $B_r := B_U(v,r)$):
+\begin{enumerate}
+  \item[(a)] $|A(U)| = |I(U,B)| + |b(U,B)| + |A(U \setminus B)|$.
+  \item[(b)] $|I(U, B_r)| + |b(U, B_r)| \le |I(U, B_{r+1})|$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) The three subsets $I(U,B)$, $b(U,B)$, and $A(U \setminus B)$ are pairwise disjoint (columns in $I$ lie wholly in $B$, columns in $A(U \setminus B)$ lie wholly in $U \setminus B$, and columns in $b$ meet both). Every $q \in A(U)$ satisfies either $S_q \subseteq B$, or $S_q \subseteq U \setminus B$, or intersects both $B$ and $U \setminus B$, so the three sets partition $A(U)$.
+
+(b) Let $B_r = B_U(v,r)$. Every $q \in I(U,B_r)$ lies in $I(U,B_{r+1})$ by monotonicity $B_r \subseteq B_{r+1}$. Every $q \in b(U,B_r)$ has an end $x \in B_r$ and an end $y \in U \setminus B_r$; then $x \neq y$ are adjacent in $G_U$, so the triangle inequality gives $\edist_{G_U}(v,y) \le \edist_{G_U}(v,x) + 1 \le r+1$, placing $y \in B_{r+1}$. Since $M$ is even-column, $S_q = \{x,y\} \subseteq B_{r+1}$, so $q \in I(U,B_{r+1})$. Disjointness of $I(U,B_r)$ and $b(U,B_r)$ completes the bound.
+\end{proof}
+
+\begin{lemma}[Stopping radius]
+\label{lem:stop}
+Let $M$ be even-column, $U \subseteq V$, $v \in V$, $R \ge 1$, and $m \ge |A(U)|$. Set $\varepsilon = (m+1)^{1/R} - 1 \ge 0$. Then there exists $r \in \{0,\dots,R-1\}$ such that
+\begin{equation}
+  |b(U, B_U(v,r))| \le \varepsilon\bigl(|I(U, B_U(v,r))| + 1\bigr).
+  \label{eq:stop}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Write $I_r = |I(U, B_U(v,r))|$ and $b_r = |b(U, B_U(v,r))|$, and suppose for contradiction that $b_r > \varepsilon(I_r + 1)$ for all $r < R$. By Lemma~\ref{lem:growth}(b),
+\[
+  I_{r+1} + 1 \ge I_r + b_r + 1 > (1+\varepsilon)(I_r + 1)
+\]
+for every $r < R$. Inducting from $r=0$ to $r=R$ (using $R \ge 1$ and $1+\varepsilon > 0$) yields
+\[
+  (m+1)(I_0 + 1) = (1+\varepsilon)^R (I_0 + 1) < I_R + 1.
+\]
+This contradicts $I_0 \ge 0$ and $I_R \le |A(U)| \le m$.
+\end{proof}
+
+\begin{figure*}[t]
+  \centering
+  \input{fig_region_grow.tex}
+  \caption{One step of the well-founded region-growing induction (Proposition~\ref{prop:rg}). (a)~Inside the remaining vertex set $U$, a ball $B = B_U(v,r)$ centered at $v$ grows until the first radius $r < R$ where the dashed boundary cut $b(U,B)$ satisfies $|b(U,B)| \le \varepsilon(|I(U,B)|+1)$, after which the induction recurses on $U \setminus B$. (b)~Every interior edge $q = \{a,b\} \in I(U,B)$ closes the chain $z = \mathbf{e}_q + \mathbf{w}(p_a) + \mathbf{w}(p_b)$ with chosen walks $p_a, p_b$ of length $\le r$. Since $Mz = 0$ and $|z| \le 2r+1 < 2R$, the hypothesis forces $\langle x, z \rangle = 0$ and hence $(x + M^{\mathsf{T}}u)_q = 0$, leaving only boundary edges in $E_{\mathrm{bad}}$.}
+  \label{fig:region_grow}
+\end{figure*}
+
+\begin{proposition}[Region growing with potential telescoping]
+\label{prop:rg}
+Let $M \in \F_2^{V \times N}$ be even-column, $x \in \F_2^N$, $R \ge 1$, and suppose every $z \in Z_M(x)$ satisfies $|z| \ge 2R$. Let $m \in \N$ and $\varepsilon = (m+1)^{1/R} - 1$. Then for every $U \subseteq V$ with $|A(U)| \le m$, there exist $u \in \F_2^V$ and $E_{\mathrm{bad}} \subseteq A(U)$ such that:
+\begin{enumerate}
+  \item[(i)] $(x + M^{\mathsf{T}}u)_q = 0$ for every $q \in A(U) \setminus E_{\mathrm{bad}}$;
+  \item[(ii)] $|E_{\mathrm{bad}}| \le \varepsilon\,|A(U)|$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+We proceed by strong induction on $|U|$ (Fig.~\ref{fig:region_grow}). If $U = \emptyset$, then $A(\emptyset) = \emptyset$, and $u = 0$, $E_{\mathrm{bad}} = \emptyset$ satisfy (i)--(ii) vacuously.
+
+Now suppose $U \neq \emptyset$ and pick any $v \in U$. By Lemma~\ref{lem:stop}, choose $r < R$ such that $B = B_U(v,r)$ satisfies $|b(U,B)| \le \varepsilon(|I(U,B)|+1)$. Since $v \in B \subseteq U$, we have $|U \setminus B| < |U|$ and $|A(U \setminus B)| \le |A(U)| \le m$. Applying the induction hypothesis to $U \setminus B$ yields $u_{\mathrm{rest}} \in \F_2^V$ and $E_{\mathrm{rest}} \subseteq A(U \setminus B)$ with $(x + M^{\mathsf{T}}u_{\mathrm{rest}})_q = 0$ on $A(U \setminus B) \setminus E_{\mathrm{rest}}$ and $|E_{\mathrm{rest}}| \le \varepsilon |A(U \setminus B)|$.
+
+By Lemma~\ref{lem:walk}(c), for each $a \in B$ choose a walk $p_a$ from $v$ to $a$ in $G_U$ of length at most $r$. Set $E_{\mathrm{bad}} = b(U,B) \cup E_{\mathrm{rest}}$ and define $u \in \F_2^V$ by
+\[
+  u(w) = \begin{cases}
+    \langle x, \mathbf{w}(p_w) \rangle & \text{if } w \in B, \\
+    u_{\mathrm{rest}}(w) & \text{if } w \notin B.
+  \end{cases}
+\]
+Let $q \in A(U) \setminus E_{\mathrm{bad}}$. Since $M$ is even-column and $q$ is active, $S_q = \{a,b\}$ with $a \neq b$ and $a,b \in U$. Because $q \notin b(U,B)$, either both $a,b \in B$ or both $a,b \in U \setminus B$.
+\begin{itemize}
+  \item If $a,b \in B$, form $z = \mathbf{e}_q + \mathbf{w}(p_a) + \mathbf{w}(p_b)$. By Lemma~\ref{lem:walk}(a),
+  \[
+    Mz = (\mathbf{e}_a + \mathbf{e}_b) + (\mathbf{e}_v + \mathbf{e}_a) + (\mathbf{e}_v + \mathbf{e}_b) = 0.
+  \]
+  By Lemma~\ref{lem:walk}(b) and $r \le R - 1$, we have $|z| \le 1 + r + r \le 2R - 1 < 2R$. By hypothesis, $z \notin Z_M(x)$, so $\langle x, z \rangle = 0$. Expanding gives
+  \[
+    (x + M^{\mathsf{T}}u)_q = x_q + u(a) + u(b) = \langle x, z \rangle = 0.
+  \]
+  \item If $a,b \in U \setminus B$, then $q \in A(U \setminus B) \setminus E_{\mathrm{rest}}$ and $u$ agrees with $u_{\mathrm{rest}}$ on $\{a,b\}$, so $(x + M^{\mathsf{T}}u)_q = (x + M^{\mathsf{T}}u_{\mathrm{rest}})_q = 0$.
+\end{itemize}
+Finally, to verify (ii), recall $|A(U)| = |I(U,B)| + |b(U,B)| + |A(U \setminus B)|$ by Lemma~\ref{lem:growth}(a). If $|b(U,B)| = 0$, then $|E_{\mathrm{bad}}| \le |E_{\mathrm{rest}}| \le \varepsilon|A(U \setminus B)| \le \varepsilon|A(U)|$. If $|b(U,B)| \ge 1$, then $|I(U,B)| + 1 \le |I(U,B)| + |b(U,B)|$, so
+\begin{align*}
+  |E_{\mathrm{bad}}| &\le |b(U,B)| + |E_{\mathrm{rest}}| \\
+  &\le \varepsilon\bigl(|I(U,B)| + 1\bigr) + \varepsilon|A(U \setminus B)| \\
+  &\le \varepsilon\bigl(|I(U,B)| + |b(U,B)| + |A(U \setminus B)|\bigr) \\
+  &= \varepsilon|A(U)|. \qedhere
+\end{align*}
+\end{proof}
+
+\begin{lemma}[Elementary analytic bounds]
+\label{lem:calc}
+\leavevmode
+\begin{enumerate}
+  \item[(a)] For all $y \in [0, 5/4]$, $e^y - 1 \le 2y$.
+  \item[(b)] For all integers $m \ge 0$ and $\sigma \ge 2$, setting $R = \lfloor \sigma/2 \rfloor$,
+  \[
+    m \min\!\left\{1,\,(m+1)^{1/R} - 1\right\} (\sigma - 1) \le 4 m \ln(m+1).
+  \]
+  \item[(c)] If $a, b, c \in \R$ satisfy $c \ge 0$ and $a(b-1) \le 4c$, then $\min(a,b) \le 1 + 2\sqrt{c}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Since $e < 2.7182818286$, direct arithmetic gives $(e^{5/4})^4 = e^5 < (2.7182818286)^5 < (7/2)^4$, so $e^{5/4} \le 7/2$. Writing $y = (1-t)\cdot 0 + t\cdot (5/4)$ with $t = \frac{4}{5}y \in [0,1]$, convexity of $\exp$ gives $e^y \le (1-t) + t\cdot \frac{7}{2} = 1 + 2y$.
+
+(b) Put $\lambda = \ln(m+1)/R \ge 0$, so $(m+1)^{1/R} = e^\lambda$, and note $\sigma - 1 \le 2R$. If $\lambda \le 5/4$, part~(a) bounds the minimum by $2\lambda$, giving $m(2\lambda)(2R) = 4m\ln(m+1)$. If $\lambda > 5/4$, then $R < \frac{4}{5}\ln(m+1)$; bounding the minimum by $1$ gives $m(2R) \le \frac{8}{5}m\ln(m+1) \le 4m\ln(m+1)$.
+
+(c) If $\min(a,b) \le 1$, the claim holds since $\sqrt{c} \ge 0$. Otherwise $\mu = \min(a,b) > 1$ satisfies $0 < \mu - 1 \le a$ and $0 < \mu - 1 \le b - 1$, so $(\mu - 1)^2 \le a(b-1) \le 4c$, whence $\mu \le 1 + 2\sqrt{c}$.
+\end{proof}
+
+\begin{theorem}[Per-class systole--cut inequality]
+\label{thm:graph}
+Let $H \in \F_2^{r \times N}$ be graph-like with $m = n_X(H)$ active qubits, and let $x \in \F_2^N$.
+\begin{enumerate}
+  \item[(i)] If $\sigma \ge 2$ satisfies $|z| \ge \sigma$ for every $z \in Z_H(x)$, then
+  \begin{equation}
+    \tau_H(x) \le m \min\!\left\{1,\,(m+1)^{1/\lfloor \sigma/2 \rfloor} - 1\right\}.
+    \label{eq:thm-sharp}
+  \end{equation}
+  \item[(ii)] If $\sigma_H(x) = \sigma \in \N$, then
+  \begin{equation}
+    \tau_H(x)\,(\sigma - 1) \le 4 m \ln(m + 1).
+    \label{eq:thm-log}
+  \end{equation}
+  If $\sigma_H(x) = \infty$, then $\tau_H(x) = 0$ by Lemma~\ref{lem:linalg}(b).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) By Lemma~\ref{lem:parity-inv}, replace $H$ with the even-column matrix $M = \widehat{H}$, preserving $m$, $\tau_H(x)$, and $Z_H(x)$. Put $R = \lfloor \sigma/2 \rfloor \ge 1$, so $2R \le \sigma$. Every $z \in Z_M(x)$ has $|z| \ge \sigma \ge 2R$. Apply Proposition~\ref{prop:rg} with $U = V$ to obtain $u \in \F_2^V$ and $E_{\mathrm{bad}} \subseteq A(V)$ with $(x + M^{\mathsf{T}}u)_q = 0$ on $A(V) \setminus E_{\mathrm{bad}}$ and $|E_{\mathrm{bad}}| \le \varepsilon m$.
+
+For any inactive (zero) column $q \notin A(V)$, we have $M\mathbf{e}_q = 0$ and $|\mathbf{e}_q| = 1 < 2R$, so $\mathbf{e}_q \notin Z_M(x)$ and hence $x_q = \langle x, \mathbf{e}_q \rangle = 0$; also $(M^{\mathsf{T}}u)_q = 0$. Therefore $\supp(x + M^{\mathsf{T}}u) \subseteq E_{\mathrm{bad}} \subseteq A(V)$, giving both $\tau_M(x) \le |E_{\mathrm{bad}}| \le \varepsilon m$ and $\tau_M(x) \le |A(V)| = m$.
+
+(ii) By Lemma~\ref{lem:linalg}(b), $\sigma \ge 1$. If $\sigma = 1$, Eq.~\eqref{eq:thm-log} reduces to $0 \le 4m\ln(m+1)$. If $\sigma \ge 2$, multiply Eq.~\eqref{eq:thm-sharp} by $\sigma - 1 > 0$ and apply Lemma~\ref{lem:calc}(b).
+\end{proof}
+
+\begin{remark}[Asymptotic constant $2$ vs.\ universal constant $4$]
+\label{rem:const2}
+In the large-systole regime $\sigma / \ln(m+1) \to \infty$, Eq.~\eqref{eq:thm-sharp} yields $(m+1)^{1/\lfloor\sigma/2\rfloor} - 1 = (2 + o(1))\frac{\ln(m+1)}{\sigma}$, so $\tau_H(x)\sigma_H(x) \le (2 + o(1))\,m\ln(m+1)$. The universal constant $4$ in Eq.~\eqref{eq:thm-log} trades a factor of $2$ for an unconditional bound valid for all $m \ge 0$ and $\sigma \ge 1$ via Lemma~\ref{lem:calc}(a).
+\end{remark}
+
+\begin{theorem}[CSS codes with a graph-like sector]
+\label{thm:css}
+Let $C = \mathrm{CSS}(H_X, H_Z)$ be a binary CSS code on $N$ qubits with a graph-like $X$-sector and at least one logical qubit ($\mathcal{L}_X \neq \emptyset$). No assumption is placed on $H_Z$ beyond $H_X H_Z^{\mathsf{T}} = 0$.
+\begin{enumerate}
+  \item[(i)] If $d_Z \ge 2$, every $x \in \mathcal{L}_X$ satisfies
+  \[
+    \tau_{H_X}(x) \le n_X \min\!\left\{1,\,(n_X+1)^{1/\lfloor d_Z/2 \rfloor} - 1\right\}.
+  \]
+  \item[(ii)] The distances obey
+  \[
+    d_X(d_Z - 1) \le 4 n_X \ln(n_X + 1) \le 4 N \ln(N + 1).
+  \]
+  \item[(iii)] The minimum distance obeys
+  \[
+    \min(d_X, d_Z) \le 1 + 2\sqrt{N \ln(N + 1)}.
+  \]
+  \item[(iv)] Symmetrically, if $H_Z$ is graph-like and $\mathcal{L}_X \neq \emptyset$, then $d_Z(d_X - 1) \le 4 N \ln(N + 1)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) For $x \in \mathcal{L}_X$, Lemma~\ref{lem:linalg}(d) gives $|z| \ge d_Z$ for all $z \in Z_{H_X}(x)$, so Theorem~\ref{thm:graph}(i) applies directly with $\sigma = d_Z$.
+
+(ii) Pick $x \in \mathcal{L}_X$. By Lemma~\ref{lem:linalg}(d), $Z_{H_X}(x)$ is nonempty, so $\sigma = \sigma_{H_X}(x) \in \N$ satisfies $1 \le d_Z \le \sigma$, and $d_X \le \tau_{H_X}(x)$. Theorem~\ref{thm:graph}(ii) gives
+\[
+  d_X(d_Z - 1) \le \tau_{H_X}(x)(\sigma - 1) \le 4 n_X \ln(n_X + 1).
+\]
+Since $n_X \le N$ and $t \mapsto t\ln(t+1)$ is nondecreasing on $[0,\infty)$, the second inequality follows.
+
+(iii) Follows from (ii) and Lemma~\ref{lem:calc}(c) with $c = N\ln(N+1) \ge 0$.
+
+(iv) Swap $H_X$ and $H_Z$ to form $C' = \mathrm{CSS}(H_Z, H_X)$, which satisfies $H_Z H_X^{\mathsf{T}} = 0$, has $\mathcal{L}_X(C') = \mathcal{L}_Z(C) \neq \emptyset$ by Lemma~\ref{lem:linalg}(d), and exchanges $d_X \leftrightarrow d_Z$. Apply (ii) to $C'$.
+\end{proof}
+
+\section{Tightness Witness and Discussion}
+\label{sec:context}
+
+We first record a small Lean-verified witness showing that the constant $4$ in Theorem~\ref{thm:graph}(ii) is not vacuous and is approached within an order of magnitude even on three vertices.
+
+\begin{proposition}[Triangle witness; formalized in Lean~4]
+\label{prop:k3}
+For the vertex--edge incidence matrix of $K_3$,
+\[
+  H = \begin{pmatrix} 0 & 1 & 1 \\ 1 & 0 & 1 \\ 1 & 1 & 0 \end{pmatrix} \in \F_2^{3 \times 3},
+  \qquad x = (1,0,0)^{\mathsf{T}},
+\]
+we have $H$ graph-like, $n_X(H) = 3$, $\tau_H(x) = 1$, $\sigma_H(x) = 3$, and
+\[
+  \frac{\tau_H(x)\,(\sigma_H(x) - 1)}{n_X(H)\ln(n_X(H)+1)} = \frac{2}{3\ln 4} > 0.48.
+\]
+\end{proposition}
+
+\begin{proof}
+Every column of $H$ has weight $2$ and $n_X(H) = 3$. Clearly $\tau_H(x) \le |x| = 1$. The vector $z = (1,1,1)^{\mathsf{T}}$ satisfies $Hz = 0$ and $\langle x, z \rangle = 1$, so $Z_H(x) \neq \emptyset$ and hence $\tau_H(x) = 1$ by Lemma~\ref{lem:linalg}(b). Conversely, any $z \in Z_H(x)$ obeys $z_0 = 1$, $z_0 + z_2 = 0$, and $z_1 + z_2 = 0$ over $\F_2$, forcing $z = (1,1,1)^{\mathsf{T}}$ and thus $\sigma_H(x) = 3$. Finally, $\ln 4 = 2\ln 2$ and $\ln 2 < 0.6931471808$ yield $0.48 \cdot 3 \ln 4 = 2.88 \ln 2 < 2 = 1 \cdot (3-1)$.
+\end{proof}
+
+\paragraph*{External context (outside the Lean~4 formalization).}
+The remaining remarks place Theorems~\ref{thm:graph} and~\ref{thm:css} in the literature; none of the external constructions below are formalized in Lean~4.
+\begin{itemize}
+  \item \emph{Tightness of the logarithm.} Evra, Kaufman, and Z\'emor~\cite{evra2020} construct bounded-degree $2$-dimensional Ramanujan complexes (exchanging $X \leftrightarrow Z$ relative to Refs.~\cite{hastings2023,evra2020} so that vertex--edge checks lie in $H_X$) whose columns of $H_X$ all have weight exactly $2$, with $d_Z = \Omega(\log N)$ (their $1$-systole) and $d_X = \Omega(N)$ (their $1$-cosystole), so $d_X d_Z = \Theta(N\log N)$. Thus the $\ln(N+1)$ factor in Theorem~\ref{thm:css}(ii) cannot be removed without extra assumptions on $H_Z$.
+  \item \emph{Tightness of $\sqrt{N\log N}$ and the LDPC separation.} Under the assumption that $H_Z$ is LDPC, Hastings~\cite[Sec.~III.3]{hastings2023} proved $\min(d_X,d_Z) = O(\sqrt{N})$ with no logarithmic factor (while $d_X d_Z = \Theta(N\log N)$ remains achievable by Ref.~\cite{evra2020}). Without the LDPC assumption on $H_Z$, Hastings~\cite[Sec.~III.1]{hastings2023} observes that subdividing each edge of a weight-$2$-column CSS code into a path of $p$ edges multiplies the qubit count and $Z$-distance by $p$ while preserving $K$ and the $X$-distance. Applying this to a base code of Ref.~\cite{evra2020} on $N_0$ qubits with $d_{Z,0} = \Omega(\log N_0)$ and $d_{X,0} = \Omega(N_0)$, using $p = \lceil N_0/\ln N_0 \rceil$, yields a graph-like CSS code (with unbounded $Z$-check weight) on $N' = p N_0 = \Theta(N_0^2/\log N_0)$ qubits satisfying $d_Z' = p d_{Z,0} = \Omega(N_0)$ and $d_X' = d_{X,0} = \Omega(N_0)$, hence $\min(d_X',d_Z') = \Theta(\sqrt{N'\log N'})$. Theorem~\ref{thm:css}(iii) therefore matches this construction up to constants and establishes a sharp $\Theta(\sqrt{\log N})$ separation between LDPC and arbitrary $Z$-checks.
+  \item \emph{Systolic geometry and energy barriers.} Early systolic-freedom constructions on manifolds~\cite{FreedmanMeyerLuo2002} and the mod-$2$ systolic almost-rigidity theorems of Alpert, Balitskiy, and Guth~\cite{alpert2026} measure cuts by $(n-1)$-subcomplexes and size by top-dimensional volume. Theorem~\ref{thm:css}(ii) answers the graph-like $2$-complex question posed by Hastings~\cite[Sec.~III.2]{hastings2023} in the code-weight/edge-count measure (even without low-density $Z$-checks). For any \emph{pure} simplicial $2$-complex, each triangle contains three edges, so $|E| \le 3\,\mathrm{Vol}(M)$ and Theorem~\ref{thm:graph}(ii) also yields an $O(\mathrm{Vol}\log\mathrm{Vol})$ bound in dimension $n = 2$; in dimension $n \ge 3$, subcomplex cuts count $(n-1)$-simplices rather than edges, so our graph-like argument does not address the higher-dimensional conjecture of Ref.~\cite{alpert2026}. From the physics perspective, graph-like $X$-sectors force a $Z$-energy barrier (as defined in Ref.~\cite{bravyi2009}) of at most~$2$, simply by flipping edges sequentially along a cycle or boundary path; the codes of Ref.~\cite{evra2020} therefore show that bounding the energy barrier in \emph{one} sector alone cannot force $d_X d_Z = O(N)$.
+  \item \emph{Min UnCut LP rounding, algorithm, and comparison with cut duality.} In signed-graph terms (Remark~\ref{rem:signed}), Theorem~\ref{thm:graph} is the unweighted specialization of region-growing LP rounding for Min UnCut and Edge Bipartization~\cite{garg1996,AgarwalCharikarMakarychev2005,AvidorLangberg2007}: when every $x$-odd cycle has length at least $\sigma$, assigning fractional weight $\ell_q = 1/\sigma$ to each active edge yields a feasible hitting set of total cost $m/\sigma$. One can alternatively derive Theorem~\ref{thm:graph} through general cut duality ($\tau_H(x)$ equals the minimum hitting set of $Z_H(x)$), even-subgraph cycle decompositions, and BFS spanning trees inside balls. Elevating shortest-walk potential telescoping directly to the main induction (Proposition~\ref{prop:rg}) avoids LP duality, cut duality, and spanning trees, yields the explicit finite-size constant~$4$, and keeps the proof short in both prose and Lean~4. Moreover, Proposition~\ref{prop:rg} is directly constructive: greedy BFS ball growing computes an explicit $u \in \F_2^V$ compressing any $x \in \mathcal{L}_X$ to weight at most $4n_X\ln(n_X+1)/(\sigma_{H_X}(x)-1)$ in polynomial time.
+\end{itemize}
+
+\begin{table*}[t]
+\caption{One-to-one correspondence between this manuscript and the Lean~4 modules in \texttt{CSSSystoleCut/}. Every theorem has zero \texttt{sorry}, zero custom axioms, and axiom footprint strictly within \texttt{[propext, Classical.choice, Quot.sound]}.}
+\label{tab:correspondence}
+\scriptsize
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}p{0.19\textwidth}p{0.27\textwidth}p{0.50\textwidth}@{}}
+\toprule
+Manuscript item & Lean~4 module & Primary declaration(s) \\
+\midrule
+Defs.~\ref{def:cut-sys}--\ref{def:css} & \texttt{CSSSystoleCut/Spec.lean},\newline \texttt{Challenge.lean} & \raggedright\texttt{hammingWt}, \texttt{IsGraphLike}, \texttt{activeQubits}, \texttt{cut}, \texttt{oddCycles}, \texttt{sys}, \texttt{CSSCode}\tabularnewline
+Lemma~\ref{lem:linalg}(a)--(d) & \texttt{CSSSystoleCut/LinearAlgebra.lean} & \raggedright\texttt{rowsp\_eq\_ker\_perp}, \texttt{cut\_eq\_zero\_iff\_sys\_eq\_top\_aux}, \texttt{cut\_congr\_rowsp}, \texttt{dZ\_le\_of\_mem\_oddCycles}, \texttt{dX\_le\_cut\_of\_xLogical}\tabularnewline
+Def.~\ref{def:parity}, Lemma~\ref{lem:parity-inv} & \texttt{CSSSystoleCut/ParityGraph.lean} & \raggedright\texttt{parityMat}, \texttt{isEvenColMat\_parityMat}, \texttt{activeQubits\_parityMat}, \texttt{mulVec\_parityMat\_eq\_zero\_iff}, \texttt{rowsp\_parityMat\_iff}\tabularnewline
+Def.~\ref{def:induced}, Lemma~\ref{lem:walk} & \texttt{CSSSystoleCut/ParityGraph.lean} & \raggedright\texttt{inducedGraph}, \texttt{ball}, \texttt{walkVec}, \texttt{mulVec\_walkVec}, \texttt{hammingWt\_walkVec\_le}, \texttt{exists\_walk\_of\_mem\_ball}\tabularnewline
+Lemma~\ref{lem:growth} & \texttt{CSSSystoleCut/RegionGrow.lean} & \raggedright\texttt{activeIn\_partition\_card}, \texttt{ball\_growth\_le}\tabularnewline
+Lemma~\ref{lem:stop} & \texttt{CSSSystoleCut/RegionGrow.lean} & \raggedright\texttt{exists\_stopping\_radius}\tabularnewline
+Proposition~\ref{prop:rg} & \texttt{CSSSystoleCut/RegionGrow.lean} & \raggedright\texttt{region\_grow\_potential}\tabularnewline
+Lemma~\ref{lem:calc}(a)--(c) & \texttt{CSSSystoleCut/Calculus.lean} & \raggedright\texttt{exp\_sub\_one\_le\_two\_mul}, \texttt{sharp\_le\_log\_bound}, \texttt{min\_le\_one\_add\_two\_sqrt}\tabularnewline
+Theorem~\ref{thm:graph}(i) & \texttt{CSSSystoleCut/Main.lean} & \raggedright\texttt{per\_class\_systole\_cut\_sharp} (via \texttt{per\_class\_systole\_cut\_sharp\_even})\tabularnewline
+Theorem~\ref{thm:graph}(ii) & \texttt{CSSSystoleCut/Main.lean} & \raggedright\texttt{per\_class\_systole\_cut}, \texttt{cut\_eq\_zero\_iff\_sys\_eq\_top}\tabularnewline
+Theorem~\ref{thm:css}(i)--(iv) & \texttt{CSSSystoleCut/Main.lean} & \raggedright\texttt{css\_graph\_like\_class\_bound}, \texttt{css\_graph\_like\_distance\_bound}, \texttt{css\_graph\_like\_min\_distance\_bound}, \texttt{css\_graph\_like\_Z\_sector\_bound}\tabularnewline
+Proposition~\ref{prop:k3} & \texttt{CSSSystoleCut/Main.lean} & \raggedright\texttt{triangle\_tightness\_witness}\tabularnewline
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{acknowledgments}
+The authors thank the Mathlib4 community and the Lean FRO for open-source formal verification infrastructure.
+\end{acknowledgments}
+
+\appendix
+
+\section{Formalization Notes and Prose-to-Lean Correspondence}
+\label{app:formalization}
+
+Every definition, lemma, proposition, and theorem in Secs.~\ref{sec:prelim}--\ref{sec:main} and Proposition~\ref{prop:k3} is formalized unconditionally in Lean~\texttt{v4.36.0} (Mathlib4 commit \texttt{fc4f59e5}, \texttt{module} system enabled, \texttt{autoImplicit = false}) inside the \texttt{CSSSystoleCut} package. To separate specification from implementation, \texttt{Challenge.lean} ($165$ lines, Mathlib-only imports) isolates the public definitions and eight target theorem signatures, while \texttt{Solution.lean} re-exports the completed proofs so an automated statement-equivalence check confirms exact agreement with zero definitional tampering or axiom leakage.
+
+Table~\ref{tab:correspondence} records the module-by-module alignment. In addition, we log every minor bookkeeping bridge separating the Lean~4 implementation from the prose (mirrored in \texttt{docs/formalization.md}):
+\begin{enumerate}\raggedright\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item \emph{Index types and parity row.} Finite index sets $[r], [N]$ are modeled as \texttt{Fin r}, \texttt{Fin N}. The parity row $\infty$ in $\widehat{H}$ is \texttt{Fin.last r} inside \texttt{Fin (r + 1)}, with original rows embedded via \texttt{Fin.castSucc} and extensions constructed with \texttt{Fin.lastCases} and \texttt{Fin.snoc}.
+  \item \emph{Finite minima vs.\ \texttt{sInf}.} Both \texttt{cut} and \texttt{sys} (and \texttt{dX}, \texttt{dZ}) use computable \texttt{Finset.min'} over explicit finite images rather than \texttt{sInf}, avoiding empty-set junk values; \texttt{sys} takes values in $\mathbb{N}^\infty$ (\texttt{WithTop}~$\mathbb{N}$) so that $\sigma_H(x) = \infty$ maps directly to $\top$.
+  \item \emph{Truncated subtraction and $\mathbb{N}$-to-$\mathbb{R}$ casts.} To avoid truncated \texttt{Nat} subtraction on $\sigma - 1$, Theorem~\ref{thm:graph}(ii) and Theorem~\ref{thm:css}(ii),(iv) state $((\sigma : \mathbb{R}) - 1)$ and $((d_Z : \mathbb{R}) - 1)$ directly over $\mathbb{R}$, with explicit guards $2 \le \sigma$ or $1 \le d_Z$ proved internally inside \texttt{sharp\_le\_log\_bound} and \texttt{css\_graph\_like\_distance\_bound}.
+  \item \emph{Extended distance in balls.} Mathlib's \texttt{SimpleGraph.dist} evaluates to $0$ on unreachable vertex pairs; \texttt{ball} therefore uses \texttt{SimpleGraph.edist v w}~$\le$~\texttt{(r : }$\mathbb{N}^\infty$\texttt{)}, which automatically enforces reachability.
+  \item \emph{Edge-column choice for walks.} For adjacent vertices $x \neq y$ in $G_U$, \texttt{adjCol} uses \texttt{Classical.choose} to pick a witnessing column $q(x,y)$ without requiring symmetry $q(x,y) = q(y,x)$, because the walk telescoping lemma (Lemma~\ref{lem:walk}) only uses that $q(x,y)$ has exact support $\{x,y\}$.
+  \item \emph{Binary arithmetic and decidability.} Elementary $\F_2$ identities ($a{+}a=0$, $a{+}b=0 \Leftrightarrow a=b$, $a\neq 0 \Leftrightarrow a=1$) are discharged by \texttt{fin\_cases} with \texttt{rfl}, \texttt{zero\_ne\_one}, and \texttt{one\_ne\_zero} in \texttt{LinearAlgebra.lean}. Membership in \texttt{oddCycles}, \texttt{xLogicals}, and \texttt{zLogicals} is decidable via finite quantification over \texttt{Fin r}~$\to$~\texttt{ZMod 2}.
+  \item \emph{Transposition and sector swap.} \texttt{CSSCode.swap} exchanges \texttt{HX} and \texttt{HZ}, giving \texttt{swap.dX = C.dZ} and \texttt{swap.dZ = C.dX} by \texttt{rfl}; the proof of \texttt{swap.comm} applies \texttt{Matrix.transpose\_mul} to \texttt{C.comm}.
+  \item \emph{Numeric constants.} In Lemma~\ref{lem:calc}(a), $e^{5/4} \le 7/2$ uses Mathlib's \texttt{Real.exp\_one\_lt\_d9} plus \texttt{norm\_num} on fourth/fifth powers. In Proposition~\ref{prop:k3}, $0.48 \cdot 3\ln 4 < 2$ uses \texttt{Real.log\_two\_lt\_d9}.
+  \item \emph{Zero-column cleanup.} In Theorem~\ref{thm:graph}(i), \texttt{per\_class\_systole\_cut\_sharp\_even} handles inactive columns $q \notin A(V)$ separately from \texttt{region\_grow\_potential} via the single-coordinate vector $\mathbf{e}_q$ of weight $1 < 2R$.
+  \item \emph{Region-growing strong induction.} Instead of building a list of balls $B_1,\dots,B_s$ and double-counting $m_{\mathrm{out}} = \sum_i b_i$, \texttt{region\_grow\_potential} runs \texttt{Nat.strong\_induction\_on} directly on \texttt{U.card}, splitting into $|b(U,B)| = 0$ and $|b(U,B)| \ge 1$.
+  \item \emph{Generic-field duality helper.} To avoid typeclass diamonds on \texttt{ZMod 2}, Lemma~\ref{lem:linalg}(a) is proved as \texttt{rowsp\_eq\_ker\_perp\_field} over any \texttt{[Field K]} and instantiated once with \texttt{Fact (Nat.Prime 2)}.
+  \item \emph{Unused partition hypotheses.} In Lemma~\ref{lem:growth}(a), \texttt{activeIn\_partition\_card} prefixes \texttt{\_hE}, \texttt{\_hBU} because the disjoint partition holds set-theoretically for any $M$, $B$, and $U$.
+\end{enumerate}
+
+\bibliography{references}
+
+\end{document}
